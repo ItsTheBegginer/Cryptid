@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createStalkerScene, type StalkerScene } from './stalkerScene';
 import { StalkerAudio } from './audio';
+import { useSoundEnabled, setSoundEnabled } from '../../ui/soundSettings';
+import { setJumpscareActive, resumeAudio } from '../sfx';
 
 interface Props {
   /** 0..100. 0 renders nothing at all (pure darkness); 100 triggers the jumpscare. */
@@ -20,7 +22,10 @@ export function StalkerStage({ threat, onJumpscareEnd }: Props) {
   const firing = useRef(false);
   const endRef = useRef(onJumpscareEnd);
   endRef.current = onJumpscareEnd;
-  const [sound, setSound] = useState(false);
+
+  // Use the shared persisted sound setting (req 2 — one toggle for everything).
+  const sound = useSoundEnabled();
+
   // While the jumpscare plays the canvas rises above the UI and swallows clicks.
   const [scaring, setScaring] = useState(false);
 
@@ -33,7 +38,33 @@ export function StalkerStage({ threat, onJumpscareEnd }: Props) {
     const onResize = () => scene.resize();
     window.addEventListener('resize', onResize);
     scene.resize(); scene.start();
-    return () => { scene.stop(); window.removeEventListener('resize', onResize); mq.removeEventListener('change', applyMotion); audioRef.current?.mute(); };
+    return () => {
+      scene.stop();
+      window.removeEventListener('resize', onResize);
+      mq.removeEventListener('change', applyMotion);
+      audioRef.current?.mute();
+    };
+  }, []);
+
+  // Sync Stalker audio with the shared sound setting (req 2).
+  useEffect(() => {
+    if (!audioRef.current) return;
+    if (sound) {
+      audioRef.current.enable().catch(() => { /* ignore */ });
+    } else {
+      audioRef.current.mute();
+    }
+  }, [sound]);
+
+  // Resume AudioContext on first user gesture (req 7).
+  useEffect(() => {
+    const handler = () => resumeAudio();
+    window.addEventListener('pointerdown', handler, { once: true, passive: true });
+    window.addEventListener('keydown', handler, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', handler);
+      window.removeEventListener('keydown', handler);
+    };
   }, []);
 
   useEffect(() => {
@@ -43,23 +74,50 @@ export function StalkerStage({ threat, onJumpscareEnd }: Props) {
     if (threat >= 100 && !firing.current) {
       firing.current = true;
       setScaring(true);
-      scene.triggerJumpscare(() => { firing.current = false; setScaring(false); endRef.current?.(); });
+      setJumpscareActive(true); // suppress answer sfx during jumpscare (req 9)
+      scene.triggerJumpscare(() => {
+        firing.current = false;
+        setScaring(false);
+        setJumpscareActive(false);
+        endRef.current?.();
+      });
     }
   }, [threat]);
 
   const toggleSound = async () => {
-    if (!audioRef.current) { audioRef.current = new StalkerAudio(); sceneRef.current?.setAudio(audioRef.current); }
-    if (sound) { audioRef.current.mute(); setSound(false); } else { await audioRef.current.enable(); setSound(true); }
+    const next = !sound;
+    setSoundEnabled(next);
+    if (!audioRef.current) {
+      audioRef.current = new StalkerAudio();
+      sceneRef.current?.setAudio(audioRef.current);
+    }
+    if (next) {
+      await audioRef.current.enable();
+    } else {
+      audioRef.current.mute();
+    }
   };
 
   return (
     <>
       <canvas ref={canvasRef} aria-hidden="true" data-threat={Math.round(threat)}
-        style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', pointerEvents: scaring ? 'auto' : 'none', zIndex: scaring ? 50 : 0 }} />
-      <button onClick={toggleSound} aria-pressed={sound}
+        style={{
+          position: 'fixed', inset: 0, width: '100vw', height: '100vh',
+          pointerEvents: scaring ? 'auto' : 'none',
+          zIndex: scaring ? 50 : 0,
+        }}
+      />
+      <button
+        onClick={toggleSound}
+        aria-pressed={sound}
         aria-label={sound ? 'Turn sound off' : 'Turn sound on (contains loud jumpscare audio)'}
-        style={{ position: 'fixed', right: 16, bottom: 16, zIndex: 20, padding: '8px 12px', borderRadius: 8,
-          border: '1px solid #2a3350', background: '#141a2b', color: '#cfd6ea', cursor: 'pointer' }}>
+        style={{
+          position: 'fixed', right: 16, bottom: 16, zIndex: 20,
+          padding: '8px 12px', borderRadius: 8,
+          border: '1px solid #2a3350', background: '#141a2b',
+          color: '#cfd6ea', cursor: 'pointer',
+        }}
+      >
         {sound ? 'Sound: on' : 'Sound: off'}
       </button>
     </>

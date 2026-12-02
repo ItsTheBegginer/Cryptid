@@ -40,6 +40,8 @@ import { StalkerStage } from '../presentation/creature/StalkerStage';
 import { isMcqCard, normalize, packToCards, toCard, type GeneratedQuestion, type SamplePack } from '../ai';
 import { Scene } from './components/Scene';
 import { McqChoices } from './components/McqChoices';
+import { getSoundEnabled } from './soundSettings';
+import { playSfx, resumeAudio } from '../presentation/sfx';
 import { AiGeneratePanel } from './components/AiGeneratePanel';
 import { SamplePacks } from './components/SamplePacks';
 import { demoDeck } from './demoDeck';
@@ -1275,6 +1277,7 @@ export function App() {
   // Called by StudyScreen on every answer: wrong answers summon the Stalker, correct ones push it back.
   const handleOutcome = useCallback((correct: boolean) => {
     setDread((d) => nextDread(d, correct));
+    if (getSoundEnabled()) playSfx(correct ? 'correct' : 'wrong');
   }, []);
 
   // Called by StudyScreen on a correct answer to trigger the fog pull-back.
@@ -1287,8 +1290,14 @@ export function App() {
     return <div className="loading-screen" aria-hidden="true" />;
   }
 
+  // Resume AudioContext after first user gesture (browsers block autoplay until then, req 7).
+  // A single passive listener at the root covers all interaction.
   return (
-    <div className="app-root">
+    <div
+      className="app-root"
+      onPointerDown={resumeAudio}
+      onKeyDown={resumeAudio}
+    >
       <Scene relief={reliefCount} />
       {/* Must sit after <Scene/> inside .app-root so it paints above the sky but below the UI. */}
       <StalkerStage
