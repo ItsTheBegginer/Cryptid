@@ -17,6 +17,7 @@ import {
   recordStudy,
   reduceMonsters,
   removeCard,
+  removeDeck,
   reviewCard,
   rollDay,
   serialize,
@@ -168,6 +169,8 @@ function HomeScreen({
   const [showNewDeck, setShowNewDeck] = useState(false);
   const [newDeckName, setNewDeckName] = useState('');
   const [resetStep, setResetStep] = useState<'idle' | 'confirm'>('idle');
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [deletedName, setDeletedName] = useState<string | null>(null);
 
   // Onboarding: shown on first load when there are no decks, dismissed permanently.
   const [onboardingDismissed, setOnboardingDismissed] = useState(
@@ -192,6 +195,30 @@ function HomeScreen({
     }
     prevStreak.current = state.streak.current;
   }, [state.streak.current]);
+
+  // Escape key cancels any open delete confirmation
+  useEffect(() => {
+    if (!pendingDeleteId) return;
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') setPendingDeleteId(null); };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [pendingDeleteId]);
+
+  // Clear the "Deleted X" announcement after 4 seconds
+  useEffect(() => {
+    if (!deletedName) return;
+    const t = setTimeout(() => setDeletedName(null), 4000);
+    return () => clearTimeout(t);
+  }, [deletedName]);
+
+  function handleDeleteDeck(deckId: string) {
+    const deck = state.decks.find((d) => d.id === deckId);
+    if (!deck) return;
+    const next = removeDeck(state, deckId);
+    onStateChange(next);
+    setDeletedName(deck.name);
+    setPendingDeleteId(null);
+  }
 
   function handleCreateDeck(e: React.FormEvent) {
     e.preventDefault();
@@ -227,6 +254,10 @@ function HomeScreen({
   return (
     <main className="screen-content">
       <h1>Cryptid Study Quest</h1>
+      {/* Screen-reader announcement for deletions */}
+      <div role="status" aria-live="polite" className="sr-only">
+        {deletedName ? `Deleted ${deletedName}` : ''}
+      </div>
       <p>
         Streak:{' '}
         <span className={`streak-value${streakPulse ? ' streak-pulse' : ''}`}>
@@ -309,6 +340,30 @@ function HomeScreen({
                   <button onClick={() => onNavigate({ name: 'editor', deckId: deck.id })}>
                     Edit
                   </button>
+                  {' '}
+                  <button
+                    className="btn-danger"
+                    aria-label={`Delete deck ${deck.name}`}
+                    onClick={() => setPendingDeleteId(pendingDeleteId === deck.id ? null : deck.id)}
+                  >
+                    Delete
+                  </button>
+                  {pendingDeleteId === deck.id && (
+                    <div style={{ marginTop: 'var(--space-2)', padding: 'var(--space-3)', background: 'var(--color-bg-raised)', borderRadius: '4px', border: '1px solid var(--color-blood-red)' }}>
+                      <p style={{ marginBottom: 'var(--space-2)' }}>
+                        Delete <strong>"{deck.name}"</strong> and its {deckCards.length} card(s)?
+                        {' '}This cannot be undone. Use Edit → Export deck first if you want a backup.
+                      </p>
+                      <button
+                        className="btn-danger"
+                        onClick={() => handleDeleteDeck(deck.id)}
+                      >
+                        Yes, delete
+                      </button>
+                      {' '}
+                      <button onClick={() => setPendingDeleteId(null)}>Cancel</button>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -385,6 +440,7 @@ function DeckEditorScreen({
   const [answer, setAnswer] = useState('');
   const [addError, setAddError] = useState('');
   const [exportText, setExportText] = useState('');
+  const [localDeleteStep, setLocalDeleteStep] = useState<'idle' | 'confirm'>('idle');
 
   // Import JSON state
   const [showImport, setShowImport] = useState(false);
@@ -411,6 +467,7 @@ function DeckEditorScreen({
     setNotesText('');
     setDraftCards([]);
     setDraftError('');
+    setLocalDeleteStep('idle');
     // deck?.name intentionally excluded: we only want to reset on deckId change,
     // not on every rename keystroke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -749,6 +806,37 @@ function DeckEditorScreen({
             {draftError && (
               <span className="error-text" style={{ marginLeft: 'var(--space-2)' }}>{draftError}</span>
             )}
+          </div>
+        )}
+      </section>
+
+      <section>
+        {localDeleteStep === 'idle' ? (
+          <button
+            className="btn-danger"
+            aria-label={`Delete deck ${deck.name}`}
+            onClick={() => setLocalDeleteStep('confirm')}
+          >
+            Delete this deck
+          </button>
+        ) : (
+          <div style={{ padding: 'var(--space-3)', background: 'var(--color-bg-raised)', borderRadius: '4px', border: '1px solid var(--color-blood-red)' }}>
+            <p style={{ marginBottom: 'var(--space-2)' }}>
+              Delete <strong>"{deck.name}"</strong> and its {deckCards.length} card(s)?
+              {' '}This cannot be undone. Use Export deck above first if you want a backup.
+            </p>
+            <button
+              className="btn-danger"
+              onClick={() => {
+                const next = removeDeck(state, deckId);
+                onStateChange(next);
+                onNavigate({ name: 'home' });
+              }}
+            >
+              Yes, delete
+            </button>
+            {' '}
+            <button onClick={() => setLocalDeleteStep('idle')}>Cancel</button>
           </div>
         )}
       </section>

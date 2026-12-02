@@ -7,9 +7,12 @@ import {
   exportDeck,
   importDeck,
   removeCard,
+  removeDeck,
   setExamDay,
+  monsterViews,
+  type Card,
 } from '../src/engine';
-import { cardArb, deckArb } from './helpers';
+import { cardArb, deckArb, stateArb } from './helpers';
 
 describe('decks', () => {
   it('addCard rejects cards whose deckId is not in state.decks', () => {
@@ -181,5 +184,79 @@ describe('decks', () => {
       cards: [{ id: 'c1', deckId: 'd1', prompt: 'p', answer: 'a', box: 1, dueDay: 0, reviews: 0, lapses: 0, lastReviewedDay: -1 }],
     });
     expect(importDeck(emptyState(), payload).ok).toBe(false);
+  });
+});
+
+describe('removeDeck', () => {
+  it('removes the deck and all its cards', () => {
+    fc.assert(
+      fc.property(deckArb, (deck) => {
+        const card: Card = { id: 'own-0', deckId: deck.id, prompt: 'p', answer: 'a', box: 1, dueDay: 0, reviews: 0, lapses: 0, lastReviewedDay: null };
+        const state = { ...emptyState(), decks: [deck], cards: [card] };
+        const next = removeDeck(state, deck.id);
+        expect(next.decks.some((d) => d.id === deck.id)).toBe(false);
+        expect(next.cards.some((c) => c.deckId === deck.id)).toBe(false);
+      }),
+    );
+  });
+
+  it('leaves other decks and their cards untouched', () => {
+    const deck1 = createDeck('d1', 'One');
+    const deck2 = createDeck('d2', 'Two');
+    const card1: Card = { id: 'c1', deckId: 'd1', prompt: 'p', answer: 'a', box: 1, dueDay: 0, reviews: 0, lapses: 0, lastReviewedDay: null };
+    const card2: Card = { id: 'c2', deckId: 'd2', prompt: 'p', answer: 'a', box: 1, dueDay: 0, reviews: 0, lapses: 0, lastReviewedDay: null };
+    const state = { ...emptyState(), decks: [deck1, deck2], cards: [card1, card2] };
+    const next = removeDeck(state, 'd1');
+    expect(next.decks).toEqual([deck2]);
+    expect(next.cards).toEqual([card2]);
+  });
+
+  it('leaves streak, defeated and monsters untouched', () => {
+    fc.assert(
+      fc.property(stateArb, fc.string(), (state, id) => {
+        const next = removeDeck(state, id);
+        expect(next.streak).toEqual(state.streak);
+        expect(next.defeated).toEqual(state.defeated);
+        expect(next.monsters).toEqual(state.monsters);
+      }),
+    );
+  });
+
+  it('returns equal state for an unknown id', () => {
+    fc.assert(
+      fc.property(stateArb, (state) => {
+        expect(removeDeck(state, 'nonexistent-xyz')).toEqual(state);
+      }),
+    );
+  });
+
+  it('is idempotent: applying twice equals applying once', () => {
+    fc.assert(
+      fc.property(stateArb, fc.string(), (state, id) => {
+        expect(removeDeck(removeDeck(state, id), id)).toEqual(removeDeck(state, id));
+      }),
+    );
+  });
+
+  it('never mutates its input', () => {
+    fc.assert(
+      fc.property(stateArb, fc.string(), (state, id) => {
+        const copy = structuredClone(state);
+        removeDeck(state, id);
+        expect(state).toEqual(copy);
+      }),
+    );
+  });
+
+  it('monsterViews does not crash and stays within 0..100 with zero decks and cards', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 1100 }), (today) => {
+        const views = monsterViews(emptyState(), today);
+        for (const v of views) {
+          expect(v.strength).toBeGreaterThanOrEqual(0);
+          expect(v.strength).toBeLessThanOrEqual(100);
+        }
+      }),
+    );
   });
 });

@@ -20,6 +20,16 @@ export function removeCard(state: AppState, cardId: string): AppState {
   return { ...state, cards: state.cards.filter((c) => c.id !== cardId) };
 }
 
+/** Removes a deck and all cards belonging to it. Returns state unchanged for an unknown id. */
+export function removeDeck(state: AppState, deckId: string): AppState {
+  if (!state.decks.some((d) => d.id === deckId)) return state;
+  return {
+    ...state,
+    decks: state.decks.filter((d) => d.id !== deckId),
+    cards: state.cards.filter((c) => c.deckId !== deckId),
+  };
+}
+
 export function setExamDay(state: AppState, deckId: string, examDay: Day, today: Day): Result<AppState> {
   if (!state.decks.some((d) => d.id === deckId)) {
     return { ok: false, error: `Deck "${deckId}" not found` };
