@@ -549,3 +549,77 @@ section {
   font-size: 16px;
   line-height: 1.6;
 }
+
+/* ─── Multiple-choice study view ──────────────────────────────────────────── */
+.mcq-choices {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.mcq-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: left;
+  width: 100%;
+  background: var(--color-bg-mid);
+  border: 1px solid var(--color-mist);
+}
+
+.mcq-key {
+  min-width: 22px;
+  color: var(--color-mist);
+  font-weight: 700;
+}
+
+.mcq-choice.is-right { background: rgba(46, 204, 113, 0.16); border-color: var(--color-sage); }
+.mcq-choice.is-wrong { background: rgba(192, 57, 43, 0.22); border-color: var(--color-blood-red); }
+.mcq-choice.is-dim { opacity: 0.5; }
+.mcq-choice:disabled { cursor: default; }
+
+.mcq-result { margin-top: var(--space-3); }
+
+/* ─── AI generator panel ──────────────────────────────────────────────────── */
+.ai-panel {
+  background: var(--color-bg-mid);
+  border: 1px solid #2a3550;
+  border-radius: 8px;
+  padding: var(--space-4);
+  margin: var(--space-4) 0;
+}
+
+.ai-result {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: var(--space-2) 0;
+  cursor: pointer;
+}
+
+/* ─── Sample decks ────────────────────────────────────────────────────────── */
+.sample-packs {
+  margin: var(--space-4) 0;
+}
+
+/* ─── select and password inputs: same look as the text inputs above ───────── */
+select,
+input[type='password'] {
+  background: var(--color-bg-raised);
+  color: var(--color-moon-white);
+  border: 1px solid var(--color-mist);
+  border-radius: 4px;
+  padding: var(--space-2) var(--space-3);
+  font-size: 14px;
+}
+
+select:focus,
+input[type='password']:focus {
+  border-color: var(--color-bone);
+  outline: none;
+}
+
+select option {
+  background: var(--color-bg-raised);
+  color: var(--color-moon-white);
+}

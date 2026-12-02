@@ -8,3 +8,4 @@ export * from './storage';
 export * from './decks';
 export * from './rollover';
 export * from './generate';
+export * from './dread';

@@ -8,9 +8,11 @@ import {
   emptyState,
   exportDeck,
   importDeck,
+  INITIAL_DREAD,
   MASTERED_BOX,
   MS_PER_DAY,
   monsterViews,
+  nextDread,
   parsePlainText,
   recordStudy,
   reduceMonsters,
@@ -33,7 +35,12 @@ import {
   JerseyDevilRenderer,
   BigfootRenderer,
 } from '../presentation/renderers';
+import { StalkerStage } from '../presentation/creature/StalkerStage';
+import { isMcqCard, normalize, packToCards, toCard, type GeneratedQuestion, type SamplePack } from '../ai';
 import { Scene } from './components/Scene';
+import { McqChoices } from './components/McqChoices';
+import { AiGeneratePanel } from './components/AiGeneratePanel';
+import { SamplePacks } from './components/SamplePacks';
 import { demoDeck } from './demoDeck';
 
 // ─── constants ────────────────────────────────────────────────────────────────
@@ -197,6 +204,13 @@ function HomeScreen({
     setShowNewDeck(false);
   }
 
+  function handleAddPackDeck(pack: SamplePack): number {
+    const deck = createDeck(crypto.randomUUID(), pack.title);
+    const cards = packToCards(pack, deck.id, day, () => crypto.randomUUID());
+    onStateChange({ ...state, decks: [...state.decks, deck], cards: [...state.cards, ...cards] });
+    return cards.length;
+  }
+
   function handleReset() {
     if (resetStep === 'idle') {
       setResetStep('confirm');
@@ -326,6 +340,8 @@ function HomeScreen({
           </>
         )}
       </section>
+
+      <SamplePacks mode="new-deck" existingDeckNames={state.decks.map((d) => d.name)} onAdd={handleAddPackDeck} />
 
       <section>
         <button onClick={() => onNavigate({ name: 'bestiary' })}>Bestiary</button>
@@ -466,6 +482,29 @@ function DeckEditorScreen({
     setAnswer('');
   }
 
+  function handleAddGenerated(qs: GeneratedQuestion[]) {
+    let current = state;
+    for (const q of qs) {
+      const result = addCard(current, toCard(q, deckId, crypto.randomUUID(), day));
+      if (!result.ok) { setAddError(result.error); return; }
+      current = result.value;
+    }
+    onStateChange(current);
+  }
+
+  function handleAddPack(pack: SamplePack): number {
+    const have = new Set(deckCards.map((c) => normalize(c.prompt)));
+    const cards = packToCards(pack, deckId, day, () => crypto.randomUUID(), Math.random, have);
+    let current = state;
+    for (const card of cards) {
+      const result = addCard(current, card);
+      if (!result.ok) { setAddError(result.error); return 0; }
+      current = result.value;
+    }
+    if (cards.length > 0) onStateChange(current);
+    return cards.length;
+  }
+
   function handleRemoveCard(cardId: string) {
     onStateChange(removeCard(state, cardId));
   }
@@ -533,6 +572,7 @@ function DeckEditorScreen({
             <strong>{card.prompt}</strong>
             <span className="muted">—</span>
             <span>{card.answer}</span>
+            {isMcqCard(card) && <small className="muted">(multiple choice)</small>}
             <small className="muted">(box {card.box})</small>
             <button onClick={() => handleRemoveCard(card.id)}>Remove</button>
           </div>
@@ -611,6 +651,12 @@ function DeckEditorScreen({
           </div>
         )}
       </section>
+
+      <section>
+        <AiGeneratePanel existingPrompts={deckCards.map((c) => c.prompt)} onAdd={handleAddGenerated} />
+      </section>
+
+      <SamplePacks mode="into-deck" onAdd={handleAddPack} />
 
       <section>
         <div>
@@ -734,7 +780,7 @@ function buildInitialSession(cards: Card[], day: number): SessionState {
 }
 
 function StudyScreen({
-  state, day, deckId, onNavigate, onStateChange, onRelief,
+  state, day, deckId, onNavigate, onStateChange, onRelief, onOutcome,
 }: {
   state: AppState;
   day: number;
@@ -742,11 +788,11 @@ function StudyScreen({
   onNavigate: (s: Screen) => void;
   onStateChange: (s: AppState) => void;
   onRelief: () => void;
+  onOutcome: (correct: boolean) => void;
 }) {
   const deckCards = useMemo(
     () => state.cards.filter((c) => c.deckId === deckId),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],  // snapshot on session start — do not rebuild mid-session
+    [state.cards, deckId],  // snapshot rebuilds if cards change, but session queue is frozen below
   );
 
   const [session, setSession] = useState<SessionState>(() =>
@@ -763,9 +809,12 @@ function StudyScreen({
 
   const current = session.queue[session.currentIndex] ?? null;
 
-  function handleAnswer(correct: boolean) {
+  // outcomeReported: multiple-choice cards report at the moment of picking (so the Stalker reacts
+  // instantly), and must not be counted a second time when the player presses Continue.
+  function handleAnswer(correct: boolean, outcomeReported = false) {
     const card = current;
     if (!card) return;
+    if (!outcomeReported) onOutcome(correct);
 
     if (correct) {
       // Slide card left and fade, then update engine state; also pull fog back
@@ -911,7 +960,14 @@ function StudyScreen({
       <p>Card {position}</p>
       <section className={cardClassName}>
         <p className="card-prompt">{current.prompt}</p>
-        {session.shown ? (
+        {isMcqCard(current) ? (
+          <McqChoices
+            key={`${session.currentIndex}-${current.id}`}
+            card={current}
+            onPick={onOutcome}
+            onContinue={(c) => handleAnswer(c, true)}
+          />
+        ) : session.shown ? (
           <>
             <p className="card-answer">{current.answer}</p>
             <button className="btn-primary" onClick={() => handleAnswer(true)}>Correct</button>
@@ -1109,6 +1165,8 @@ export function App() {
   // Fog relief: monotonically increasing counter; Scene fires its effect on every increment,
   // so rapid consecutive correct answers each trigger a fresh animation.
   const [reliefCount, setReliefCount] = useState(0);
+  // Dread: per-session meter driving the Stalker behind the study screen. 0 = pure darkness.
+  const [dread, setDread] = useState(INITIAL_DREAD);
 
   // Mark hydration complete after the first render frame.
   useEffect(() => { setHydrated(true); }, []);
@@ -1121,7 +1179,14 @@ export function App() {
   }, []);
 
   const handleNavigate = useCallback((s: Screen) => {
+    // Every new study session starts in darkness.
+    if (s.name === 'study') setDread(INITIAL_DREAD);
     setScreen(s);
+  }, []);
+
+  // Called by StudyScreen on every answer: wrong answers summon the Stalker, correct ones push it back.
+  const handleOutcome = useCallback((correct: boolean) => {
+    setDread((d) => nextDread(d, correct));
   }, []);
 
   // Called by StudyScreen on a correct answer to trigger the fog pull-back.
@@ -1137,6 +1202,11 @@ export function App() {
   return (
     <div className="app-root">
       <Scene relief={reliefCount} />
+      {/* Must sit after <Scene/> inside .app-root so it paints above the sky but below the UI. */}
+      <StalkerStage
+        threat={screen.name === 'study' ? dread : 0}
+        onJumpscareEnd={() => setDread(INITIAL_DREAD)}
+      />
       {screen.name === 'home' && (
         <HomeScreen
           state={state}
@@ -1164,6 +1234,7 @@ export function App() {
           onNavigate={handleNavigate}
           onStateChange={handleStateChange}
           onRelief={handleRelief}
+          onOutcome={handleOutcome}
         />
       )}
 

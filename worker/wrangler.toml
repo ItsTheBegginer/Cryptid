@@ -1,0 +1,27 @@
+# Cloudflare Worker for the free demo AI. Deploy with:  npm run worker:deploy
+# Needs Wrangler 4.36 or newer (the npm scripts use `npx wrangler@latest`).
+name = "cryptid-quest-ai"
+main = "src/index.ts"
+compatibility_date = "2026-09-01"
+
+# Workers AI binding (no API key needed: the Worker is authorized by the binding).
+[ai]
+binding = "AI"
+
+[vars]
+# Browser origins allowed to call this Worker. EDIT THIS: add your deployed app's origin (no trailing slash).
+ALLOWED_ORIGINS = "http://localhost:5173,http://localhost:4173"
+# Tried in order. Cloudflare retires models, so keep a fallback and re-check the catalog before submitting:
+# https://developers.cloudflare.com/workers-ai/models/
+MODELS = "@cf/google/gemma-4-26b-a4b-it,@cf/meta/llama-3.2-3b-instruct"
+JSON_MODE = "false"
+
+# Per-visitor rate limit (6 requests per minute per IP, per Cloudflare location).
+# If `wrangler deploy` complains about this block, delete it: the Worker has a built-in fallback limiter.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "7101"
+
+  [ratelimits.simple]
+  limit = 6
+  period = 60

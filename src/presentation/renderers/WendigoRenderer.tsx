@@ -38,7 +38,9 @@ const RIGHT_BRANCHES = [
 ];
 
 export function WendigoRenderer({ strength, defeated }: WendigoRendererProps) {
-  const visibility = strength / 100;
+  // Show a faint outline even at low strength so the presence is felt;
+  // full extension at strength 100.
+  const visibility = 0.15 + (strength / 100) * 0.85;
 
   const svgStyle: React.CSSProperties = {
     position: 'fixed',
@@ -63,7 +65,7 @@ export function WendigoRenderer({ strength, defeated }: WendigoRendererProps) {
     >
       <defs>
         <filter id="wendigo-glow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#4a2500" floodOpacity="0.6" />
+          <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor="#c87941" floodOpacity="0.7" />
         </filter>
       </defs>
 
@@ -75,13 +77,12 @@ export function WendigoRenderer({ strength, defeated }: WendigoRendererProps) {
             <path
               key={`left-${i}`}
               d={branch.d}
-              stroke="#1a0a00"
+              stroke="#8b4513"
               strokeWidth={i === 0 ? 3 : i < 3 ? 2 : 1.5}
               fill="none"
               strokeDasharray={branch.length}
               strokeDashoffset={offset}
               strokeLinecap="round"
-              // CSS class gates this transition behind prefers-reduced-motion
               className="branch-animated"
             />
           );
@@ -96,13 +97,12 @@ export function WendigoRenderer({ strength, defeated }: WendigoRendererProps) {
             <path
               key={`right-${i}`}
               d={branch.d}
-              stroke="#1a0a00"
+              stroke="#8b4513"
               strokeWidth={i === 0 ? 3 : i < 3 ? 2 : 1.5}
               fill="none"
               strokeDasharray={branch.length}
               strokeDashoffset={offset}
               strokeLinecap="round"
-              // CSS class gates this transition behind prefers-reduced-motion
               className="branch-animated"
             />
           );

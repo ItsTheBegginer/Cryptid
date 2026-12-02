@@ -99,6 +99,19 @@ export function importDeck(state: AppState, json: string): Result<AppState> {
     ) {
       return { ok: false, error: 'Invalid card in import: missing required fields' };
     }
+    // Optional multiple-choice fields: if present they must be coherent, or the study UI would crash.
+    const choices = e['choices'];
+    if (choices !== undefined) {
+      const ci = e['correctIndex'];
+      if (
+        !Array.isArray(choices) || choices.length !== 4 ||
+        choices.some((c) => typeof c !== 'string' || c.length === 0) ||
+        typeof ci !== 'number' || !Number.isInteger(ci) || ci < 0 || ci > 3 ||
+        e['answer'] !== choices[ci]
+      ) {
+        return { ok: false, error: 'Invalid card in import: malformed multiple-choice fields' };
+      }
+    }
   }
   const importedCards = cards as Card[];
 

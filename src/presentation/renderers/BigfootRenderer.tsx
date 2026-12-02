@@ -92,7 +92,9 @@ export function BigfootRenderer({ strength, defeated }: BigfootRendererProps) {
     >
       {/* Footprints — simple elongated ovals, no anatomy */}
       {PRINTS.map((print, i) => {
-        const visible = strength >= (i / TOTAL_PRINTS) * 100;
+        // Show first print always; reveal more as strength grows
+        const threshold = i === 0 ? 0 : (i / TOTAL_PRINTS) * 100;
+        const visible = strength >= threshold;
         return (
           <ellipse
             key={i}
@@ -100,10 +102,9 @@ export function BigfootRenderer({ strength, defeated }: BigfootRendererProps) {
             cy={print.cy}
             rx={print.rx}
             ry={print.ry}
-            fill="#111827"
-            opacity={visible ? 0.6 : 0}
+            fill="#4a5568"
+            opacity={visible ? 0.85 : 0}
             transform={`rotate(${print.rotation}, ${print.cx}, ${print.cy})`}
-            // CSS class gates this transition behind prefers-reduced-motion
             className="footprint-animated"
           />
         );
@@ -119,7 +120,7 @@ export function BigfootRenderer({ strength, defeated }: BigfootRendererProps) {
               y1={blade.y1}
               x2={blade.x2}
               y2={blade.y2}
-              stroke="#111827"
+              stroke="#4a7c59"
               strokeWidth="2"
               strokeLinecap="round"
             />

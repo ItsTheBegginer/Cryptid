@@ -6,6 +6,10 @@ export interface Card {
   deckId: string;
   prompt: string;
   answer: string;
+  /** Multiple-choice cards (AI-generated). `answer` always equals choices[correctIndex]. */
+  choices?: string[];
+  correctIndex?: number;
+  explanation?: string;
   box: Box;
   dueDay: Day;
   reviews: number;

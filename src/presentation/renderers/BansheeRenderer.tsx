@@ -48,7 +48,7 @@ function buildWavePath(strength: number): string {
 }
 
 export function BansheeRenderer({ strength, ripple, defeated }: BansheeRendererProps) {
-  const opacity = 0.15 + (strength / 100) * 0.45;
+  const opacity = 0.3 + (strength / 100) * 0.55;
   const wavePath = buildWavePath(strength);
 
   const svgStyle: React.CSSProperties = {

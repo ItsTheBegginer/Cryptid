@@ -81,3 +81,14 @@ export const SAVE_VERSION = 1;
 export const MS_PER_DAY = 86_400_000;
 
 export const MAX_ROLLOVER_DAYS = 30;
+
+/*
+ * Dread: a per-session meter for the Stalker (the antlered figure behind the study screen).
+ * It is deliberately separate from the persistent monsters above, so the 30-day balance
+ * pass is untouched. It starts at 0 every session (pure darkness), rises on wrong answers,
+ * falls on correct ones, and a full meter triggers the jumpscare.
+ * ~9 net wrong answers in a row fill it; one correct answer buys back a little more than half a miss.
+ */
+export const DREAD_MAX = 100;
+export const DREAD_PER_WRONG = 14;
+export const DREAD_RELIEF_PER_CORRECT = 8;

@@ -3,5 +3,5 @@ dist
 .DS_Store
 *.log
 .env
-
+wrapup.md
 # NOTE: never add .kiro/ here. Kiroween requires it in the repo.
