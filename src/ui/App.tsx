@@ -234,8 +234,11 @@ function HomeScreen({
   }
 
   function handleAddPackDeck(pack: SamplePack): number {
+    // Build skipPrompts from all cards already in state so renaming a deck and
+    // re-adding the same pack cannot produce duplicate-content cards.
+    const existingPrompts = new Set(state.cards.map((c) => normalize(c.prompt)));
     const deck = createDeck(crypto.randomUUID(), pack.title);
-    const cards = packToCards(pack, deck.id, day, () => crypto.randomUUID());
+    const cards = packToCards(pack, deck.id, day, () => crypto.randomUUID(), Math.random, existingPrompts);
     onStateChange({ ...state, decks: [...state.decks, deck], cards: [...state.cards, ...cards] });
     return cards.length;
   }

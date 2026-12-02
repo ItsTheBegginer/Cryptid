@@ -25,6 +25,11 @@ export function McqChoices({ card, onPick, onContinue }: Props) {
       const n = Number(e.key);
       if (n >= 1 && n <= 4) choose(n - 1);
       else if (e.key === 'Enter' && picked !== null) onContinue(correct);
+      else if (e.key === 'Escape') {
+        // Once an option is picked the choice is final; treat Escape as Enter to advance.
+        // Before picking there is nothing to cancel, so Escape is a no-op.
+        if (picked !== null) onContinue(correct);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
