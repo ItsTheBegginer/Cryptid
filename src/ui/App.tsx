@@ -246,6 +246,9 @@ function HomeScreen({
       return;
     }
     localStorage.removeItem(SAVE_KEY);
+    // Also clear the onboarding flag so the welcome panel reappears on first run
+    localStorage.removeItem(ONBOARDING_KEY);
+    setOnboardingDismissed(false);
     let fresh = emptyState();
     fresh = applyDailyRollover(fresh, day);
     fresh = updateDefeated(fresh, day);
@@ -615,7 +618,7 @@ function DeckEditorScreen({
             value={examInput}
             onChange={(e) => setExamInput(e.target.value)}
             placeholder="Days from today"
-            style={{ width: '120px' }}
+            style={{ maxWidth: '120px', width: '100%' }}
           />
           {' '}
           <button type="submit">Set exam</button>
@@ -644,14 +647,14 @@ function DeckEditorScreen({
               placeholder="Prompt"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              style={{ width: '200px' }}
+              style={{ maxWidth: '200px', width: '100%' }}
             />
             <input
               type="text"
               placeholder="Answer"
               value={answer}
               onChange={(e) => setAnswer(e.target.value)}
-              style={{ width: '200px' }}
+              style={{ maxWidth: '200px', width: '100%' }}
             />
             <button type="submit" className="btn-primary">Add card</button>
           </div>
@@ -752,7 +755,7 @@ function DeckEditorScreen({
                     );
                     setDraftCards(updated);
                   }}
-                  style={{ width: '200px' }}
+                  style={{ maxWidth: '200px', width: '100%' }}
                 />
                 <input
                   type="text"
@@ -763,7 +766,7 @@ function DeckEditorScreen({
                     );
                     setDraftCards(updated);
                   }}
-                  style={{ width: '200px' }}
+                  style={{ maxWidth: '200px', width: '100%' }}
                 />
                 <button
                   onClick={() => {

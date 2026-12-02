@@ -114,8 +114,8 @@ export function StalkerStage({ threat, onJumpscareEnd }: Props) {
         style={{
           position: 'fixed', right: 16, bottom: 16, zIndex: 20,
           padding: '8px 12px', borderRadius: 8,
-          border: '1px solid #2a3350', background: '#141a2b',
-          color: '#cfd6ea', cursor: 'pointer',
+          border: '1px solid #2a3550', background: 'var(--color-bg-mid)',
+          color: 'var(--color-bone)', cursor: 'pointer',
         }}
       >
         {sound ? 'Sound: on' : 'Sound: off'}

@@ -185,6 +185,40 @@ describe('decks', () => {
     });
     expect(importDeck(emptyState(), payload).ok).toBe(false);
   });
+
+  it('export then import round-trips MCQ cards (choices, correctIndex, explanation) without loss', () => {
+    const mcqCard: Card = {
+      id: 'mcq-1',
+      deckId: 'd1',
+      prompt: 'What is 2 + 2?',
+      answer: '4',
+      choices: ['1', '2', '3', '4'],
+      correctIndex: 3,
+      explanation: 'Basic arithmetic.',
+      box: 1,
+      dueDay: 0,
+      reviews: 0,
+      lapses: 0,
+      lastReviewedDay: null,
+    };
+    const deck = createDeck('d1', 'MCQ deck');
+    const state = { ...emptyState(), decks: [deck], cards: [mcqCard] };
+    const exported = exportDeck(state, 'd1');
+    expect(exported.ok).toBe(true);
+    if (!exported.ok) return;
+    const imported = importDeck(emptyState(), exported.value);
+    expect(imported.ok).toBe(true);
+    if (!imported.ok) return;
+    const roundTripped = imported.value.cards.find((c) => c.id === 'mcq-1');
+    expect(roundTripped).toBeDefined();
+    expect(roundTripped?.choices).toEqual(['1', '2', '3', '4']);
+    expect(roundTripped?.correctIndex).toBe(3);
+    expect(roundTripped?.explanation).toBe('Basic arithmetic.');
+  });
+
+  it('importDeck returns ok:false for broken JSON (never imports partial data)', () => {
+    expect(importDeck(emptyState(), '{broken json').ok).toBe(false);
+  });
 });
 
 describe('removeDeck', () => {

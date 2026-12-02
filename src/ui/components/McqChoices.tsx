@@ -28,7 +28,9 @@ export function McqChoices({ card, onPick, onContinue }: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  });
+  // choose captures picked; re-register when picked, correct, or callbacks change
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picked, correct, onPick, onContinue]);
 
   const stateOf = (i: number) =>
     picked === null ? '' : i === card.correctIndex ? ' is-right' : i === picked ? ' is-wrong' : ' is-dim';

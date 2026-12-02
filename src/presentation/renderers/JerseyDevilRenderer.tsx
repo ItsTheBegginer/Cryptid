@@ -26,7 +26,7 @@ export function JerseyDevilRenderer({ strength, defeated, active }: JerseyDevilR
     position: 'fixed',
     top: 0,
     right: 0,
-    width: '400px',
+    width: 'min(400px, 100vw)',
     height: '300px',
     pointerEvents: 'none',
     zIndex: 2,
