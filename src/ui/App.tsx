@@ -40,7 +40,7 @@ import { StalkerStage } from '../presentation/creature/StalkerStage';
 import { isMcqCard, normalize, packToCards, toCard, type GeneratedQuestion, type SamplePack } from '../ai';
 import { Scene } from './components/Scene';
 import { McqChoices } from './components/McqChoices';
-import { getSoundEnabled } from './soundSettings';
+import { getSoundEnabled, useSoundEnabled } from './soundSettings';
 import { playSfx, resumeAudio } from '../presentation/sfx';
 import { AiGeneratePanel } from './components/AiGeneratePanel';
 import { SamplePacks } from './components/SamplePacks';
@@ -49,6 +49,7 @@ import { demoDeck } from './demoDeck';
 // ─── constants ────────────────────────────────────────────────────────────────
 const SAVE_KEY = 'cryptid-study-quest';
 const ONBOARDING_KEY = 'cryptid-study-quest-onboarding-dismissed';
+const TIP_SOUND_KEY = 'cryptid-tip-sound-dismissed';
 const BOXES: Box[] = [1, 2, 3, 4, 5];
 /** Upper bound for the study session queue. Large enough to never silently truncate a deck. */
 const SESSION_QUEUE_LIMIT = 1000;
@@ -174,6 +175,19 @@ function HomeScreen({
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [deletedName, setDeletedName] = useState<string | null>(null);
 
+  // Sound tip: shown once when sound is off, dismissed permanently.
+  const soundEnabled = useSoundEnabled();
+  const [tipDismissed, setTipDismissed] = useState(
+    () => !!localStorage.getItem(TIP_SOUND_KEY),
+  );
+
+  function handleDismissTip() {
+    localStorage.setItem(TIP_SOUND_KEY, '1');
+    setTipDismissed(true);
+  }
+
+  const showSoundTip = !soundEnabled && !tipDismissed;
+
   // Onboarding: shown on first load when there are no decks, dismissed permanently.
   const [onboardingDismissed, setOnboardingDismissed] = useState(
     () => !!localStorage.getItem(ONBOARDING_KEY),
@@ -274,6 +288,39 @@ function HomeScreen({
         {' day(s)'}&nbsp;|&nbsp;Best:{' '}
         <span className="streak-value">{state.streak.best}</span>
       </p>
+
+      {showSoundTip && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--space-2)',
+            padding: 'var(--space-2) var(--space-3)',
+            background: 'var(--color-bg-raised)',
+            borderRadius: '4px',
+            marginBottom: 'var(--space-3)',
+            fontSize: '14px',
+            color: 'var(--color-bone)',
+          }}
+        >
+          <span style={{ flex: 1 }}>Tip: turn Sound on (bottom-right) for the full experience.</span>
+          <button
+            aria-label="Dismiss tip"
+            onClick={handleDismissTip}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              color: 'var(--color-mist)',
+              fontSize: '16px',
+              padding: '0 var(--space-1)',
+              lineHeight: 1,
+            }}
+          >
+            &#x2715;
+          </button>
+        </div>
+      )}
 
       <MonsterPanel state={state} day={day} bansheeRipple={false} />
 

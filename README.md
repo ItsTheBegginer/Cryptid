@@ -1,42 +1,47 @@
 # Cryptid Study Quest
 
-Study habits, mirrored by faceless cryptids. Correct answers and steady streaks weaken the monsters;
-cramming and neglect feed them. Built for **Kiroween 2026** (Costume Contest) with Kiro.
+A spaced-repetition study app where your learning habits summon or banish faceless cryptids.
 
-> Status: Phase 2 (engine) in progress. Functionality first, art second.
+**Try it:** <live URL> (no sign-up, no setup)
 
-## Run it
+## 30-second tour
+
+- **Answer wrong on purpose** — the Stalker grows; answer right and it retreats.
+- **Generate cards with AI** — open any deck, type a topic in the AI panel, and cards appear.
+- **Add a sample deck** — hit "Add sample deck" on the home screen to load a pre-built set.
+- **Turn Sound on** (bottom-right) for the full atmospheric experience.
+
+## How the AI works
+
+Type a topic → request goes to a Cloudflare Worker → Workers AI open model generates questions → returned as 4-choice multiple-choice cards → if the Worker is unavailable, the app falls back to built-in sample decks.
+
+## Built with Kiro
+
+| Resource | What it did |
+|---|---|
+| [`.kiro/specs/`](.kiro/specs/) | Specs-driven development — features written as specs before code |
+| [`.kiro/steering/`](.kiro/steering/) | Steering rules, including the hard no-faces constraint |
+| [`.kiro/hooks/`](.kiro/hooks/) | Automated guards that run on save and prompt submission |
+| [`docs/KIRO_WRITEUP.md`](docs/KIRO_WRITEUP.md) | Full write-up (placeholder — human fills in) |
+
+## Developer setup
+
 ```bash
 npm install
-npm run dev          # start the app
-npm test             # property-based + unit tests
+npm run dev        # start the app
+# Optional: set VITE_AI_WORKER_URL to point at a local Ollama proxy
+npm test           # property-based + unit tests
 npm run typecheck
-npm run check:faces  # enforce the no-faces rule on visuals
+npm run check:faces  # enforces the no-faces rule — no eyes, faces, or facial features anywhere
 ```
 
-## Architecture
-```
-src/engine/        pure game logic (no UI, no clock, no randomness)
-src/presentation/  MonsterRenderer seam: placeholder now, real art in Phase 6
-src/ui/            React screens (own the clock and localStorage)
-tests/             Vitest + fast-check property tests
-.kiro/             steering, hooks, specs (required by Kiroween; never gitignore)
-```
+## Screenshots
 
-## Monsters (all faceless)
-| Monster | Reflects | Driven by |
-|---|---|---|
-| Wendigo | Hunger from skipped days | events |
-| Banshee | Wrong answers | events |
-| Jersey Devil | Exam readiness (active within 14 days) | derived |
-| Bigfoot | Neglected cards | derived |
-
-## Roadmap
-- [x] Phase 0: repo, license, steering, hooks
-- [x] Phase 1: specs for 4 features
-- [~] Phase 2: engine + property tests (scaffolded, see `.kiro/specs/*/tasks.md`)
-- [ ] Phase 3: functional UI -> Phase 4: content input -> Phase 5: freeze (`functional-v1`)
-- [ ] Phase 6: art transformation -> Phase 7: polish -> Phase 8: submit (Dec 3)
+<!-- screenshots: add docs/screenshots/home.png, study.png, results.png -->
+<!-- ![Home screen](docs/screenshots/home.png) -->
+<!-- ![Study session](docs/screenshots/study.png) -->
+<!-- ![Results](docs/screenshots/results.png) -->
 
 ## License
+
 MIT
