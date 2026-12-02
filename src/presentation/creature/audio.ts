@@ -28,7 +28,9 @@ export class StalkerAudio {
     if (!this.c) this.build();
     await this.c!.resume();
     this.muted = false;
-    this.master.gain.setTargetAtTime(MASTER, this.c!.currentTime, 0.05);
+    // Do NOT ramp master up here — setThreat controls the master level based on
+    // proximity. Starting silent and letting threat drive the volume means no
+    // ambient noise plays when the Stalker is far away.
   }
 
   mute() {
@@ -74,6 +76,11 @@ export class StalkerAudio {
   setThreat(u: number) {
     if (!this.c) return;
     const t = this.c.currentTime;
+    // Only let audio through when the Stalker is actually approaching.
+    // Below 10% threat the master fades to silence; above 10% it rises with threat.
+    // This means the constant drone/wind/whine are inaudible until the monster is near.
+    const targetMaster = this.muted ? 0 : (u < 0.1 ? 0 : MASTER * smooth(0.1, 0.35, u));
+    this.master.gain.setTargetAtTime(targetMaster, t, 0.5);
     this.drone.gain.setTargetAtTime(u < 0.02 ? 0 : 0.03 + 0.3 * u ** 1.2, t, 0.35);
     this.droneLp.frequency.setTargetAtTime(80 + 520 * u, t, 0.35);
     this.whine.gain.setTargetAtTime(0.05 * smooth(0.45, 1, u), t, 0.4);
@@ -127,11 +134,13 @@ export class StalkerAudio {
     }
   }
 
-  /** Back to normal levels after the scare. */
+  /** Back to normal levels after the scare. setThreat will take over from here. */
   settle() {
     if (!this.c) return;
     const t = this.c.currentTime;
     this.master.gain.cancelScheduledValues(t);
-    this.master.gain.setTargetAtTime(this.muted ? 0 : MASTER, t, 0.4);
+    // Fade to silence — the dread meter resets to 0 after the jumpscare,
+    // so the next setThreat(0) call will keep it quiet.
+    this.master.gain.setTargetAtTime(0, t, 0.4);
   }
 }
