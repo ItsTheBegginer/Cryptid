@@ -10,13 +10,15 @@ import { useSyncExternalStore } from 'react';
 const STORAGE_KEY = 'cryptid-sound';
 
 // Module-level state — single source of truth.
-let _enabled = false;
+let _enabled = true;
 
 // Try to load persisted value. Wrapped in try/catch for private-browsing mode.
 try {
-  _enabled = localStorage.getItem(STORAGE_KEY) === 'true';
+  const stored = localStorage.getItem(STORAGE_KEY);
+  // Only override default if the user has explicitly set a value before
+  if (stored !== null) _enabled = stored === 'true';
 } catch {
-  // private mode or quota error — stay at default false
+  // private mode or quota error — stay at default true
 }
 
 const _listeners = new Set<() => void>();

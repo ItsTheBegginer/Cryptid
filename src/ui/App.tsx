@@ -29,13 +29,6 @@ import {
   type Card,
   type MonsterId,
 } from '../engine';
-import { placeholderRenderer } from '../presentation/PlaceholderRenderer';
-import {
-  WendigoRenderer,
-  BansheeRenderer,
-  JerseyDevilRenderer,
-  BigfootRenderer,
-} from '../presentation/renderers';
 import { StalkerStage } from '../presentation/creature/StalkerStage';
 import { isMcqCard, normalize, packToCards, toCard, type GeneratedQuestion, type SamplePack } from '../ai';
 import { Scene } from './components/Scene';
@@ -87,77 +80,6 @@ function loadState(day: number): AppState {
 
 function persist(s: AppState): void {
   localStorage.setItem(SAVE_KEY, serialize(s));
-}
-
-// ─── MonsterPanel ─────────────────────────────────────────────────────────────
-function MonsterPanel({
-  state,
-  day,
-  bansheeRipple,
-}: {
-  state: AppState;
-  day: number;
-  bansheeRipple: boolean;
-}) {
-  const views = monsterViews(state, day);
-
-  const wendigo = views.find((v) => v.id === 'wendigo') ?? { id: 'wendigo' as MonsterId, strength: 0, active: false };
-  const banshee = views.find((v) => v.id === 'banshee') ?? { id: 'banshee' as MonsterId, strength: 0, active: false };
-  const jerseyDevil = views.find((v) => v.id === 'jerseyDevil') ?? { id: 'jerseyDevil' as MonsterId, strength: 0, active: false };
-  const bigfoot = views.find((v) => v.id === 'bigfoot') ?? { id: 'bigfoot' as MonsterId, strength: 0, active: false };
-
-  return (
-    <>
-      {/* Atmospheric monster renderers — fixed-position overlays */}
-      <WendigoRenderer
-        strength={wendigo.strength}
-        defeated={state.defeated.includes('wendigo')}
-      />
-      <BansheeRenderer
-        strength={banshee.strength}
-        ripple={bansheeRipple}
-        defeated={state.defeated.includes('banshee')}
-      />
-      <JerseyDevilRenderer
-        strength={jerseyDevil.strength}
-        active={jerseyDevil.active}
-        defeated={state.defeated.includes('jerseyDevil')}
-      />
-      <BigfootRenderer
-        strength={bigfoot.strength}
-        defeated={state.defeated.includes('bigfoot')}
-      />
-
-      {/* Info panel — compact list of active threats */}
-      <section className="monster-panel">
-        <h3>Monsters</h3>
-        {views.map((v) => {
-          const isDefeated = state.defeated.includes(v.id);
-          if (isDefeated) return null;
-          return (
-            <div
-              key={v.id}
-              className={`monster-entry${v.active ? '' : ' dormant'}`}
-            >
-              <div className={`monster-entry-name${v.active ? '' : ' dormant-label'}`}>
-                <span>{MONSTER_NAMES[v.id]}</span>
-                <span>{v.active ? `${v.strength}/100` : 'dormant'}</span>
-              </div>
-              {v.active && (
-                <progress
-                  className="monster-bar"
-                  max={100}
-                  value={v.strength}
-                />
-              )}
-            </div>
-          );
-        })}
-        {/* Keep placeholder renderer import alive (unused at runtime but referenced) */}
-        {false && placeholderRenderer(views[0]!)}
-      </section>
-    </>
-  );
 }
 
 // ─── HomeScreen ───────────────────────────────────────────────────────────────
@@ -322,7 +244,6 @@ function HomeScreen({
         </div>
       )}
 
-      <MonsterPanel state={state} day={day} bansheeRipple={false} />
 
       {/* First-run welcome panel — shown only when no decks exist and not yet dismissed */}
       {showOnboarding && (
@@ -944,8 +865,6 @@ function StudyScreen({
 
   // Card feedback animations
   const [cardAnim, setCardAnim] = useState<'idle' | 'exit-correct' | 'shake'>('idle');
-  const [bansheeRipple, setBansheeRipple] = useState(false);
-
   // Keep a ref to the latest state so the answer handler always uses fresh state
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -1011,8 +930,6 @@ function StudyScreen({
     } else {
       // Shake card, trigger banshee ripple, then update engine state immediately
       setCardAnim('shake');
-      setBansheeRipple(true);
-
       const updatedCard = reviewCard(card, correct, day);
       let next: AppState = {
         ...stateRef.current,
@@ -1057,7 +974,6 @@ function StudyScreen({
       });
 
       setTimeout(() => setCardAnim('idle'), 200);
-      setTimeout(() => setBansheeRipple(false), 350);
     }
   }
 
@@ -1096,7 +1012,6 @@ function StudyScreen({
   return (
     <main className="screen-content">
       {/* Banshee ripple lives here; monsters overlay the full viewport */}
-      <MonsterPanel state={state} day={day} bansheeRipple={bansheeRipple} />
 
       <button onClick={() => onNavigate({ name: 'home' })}>Back to decks</button>
       <h2>Study session</h2>
@@ -1146,7 +1061,6 @@ function ResultsScreen({
       <p>Wrong: {wrong}</p>
       <p>Current streak: <span className="streak-value">{state.streak.current}</span> day(s)</p>
 
-      <MonsterPanel state={state} day={day} bansheeRipple={false} />
 
       <button className="btn-primary" onClick={() => onNavigate({ name: 'home' })}>Back to decks</button>
     </main>

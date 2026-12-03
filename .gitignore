@@ -4,4 +4,14 @@ dist
 *.log
 .env
 wrapup.md
+# Cloudflare Wrangler local state and local secrets
+.wrangler/
+.dev.vars
+
+# Other tool folders
+.vercel/
+.worktrees/
+
+# Safety net: never commit a downloaded overlay zip
+*.zip
 # NOTE: never add .kiro/ here. Kiroween requires it in the repo.

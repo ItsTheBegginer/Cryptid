@@ -10,7 +10,7 @@ binding = "AI"
 
 [vars]
 # Browser origins allowed to call this Worker. EDIT THIS: add your deployed app's origin (no trailing slash).
-ALLOWED_ORIGINS = "http://localhost:5173,http://localhost:4173"
+ALLOWED_ORIGINS = "https://cryptid-study-quest.vercel.app,http://localhost:5173"
 # Tried in order. Cloudflare retires models, so keep a fallback and re-check the catalog before submitting:
 # https://developers.cloudflare.com/workers-ai/models/
 MODELS = "@cf/google/gemma-4-26b-a4b-it,@cf/meta/llama-3.2-3b-instruct"
