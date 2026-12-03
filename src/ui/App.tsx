@@ -30,6 +30,12 @@ import {
   type MonsterId,
 } from '../engine';
 import { StalkerStage } from '../presentation/creature/StalkerStage';
+import {
+  WendigoRenderer,
+  BansheeRenderer,
+  JerseyDevilRenderer,
+  BigfootRenderer,
+} from '../presentation/renderers';
 import { isMcqCard, normalize, packToCards, toCard, type GeneratedQuestion, type SamplePack } from '../ai';
 import { Scene } from './components/Scene';
 import { McqChoices } from './components/McqChoices';
@@ -80,6 +86,25 @@ function loadState(day: number): AppState {
 
 function persist(s: AppState): void {
   localStorage.setItem(SAVE_KEY, serialize(s));
+}
+
+// ─── MonsterOverlays ──────────────────────────────────────────────────────────
+// Fixed-position SVG renderers only — no info panel, no text, no bars.
+function MonsterOverlays({ state, day }: { state: AppState; day: number }) {
+  const views = monsterViews(state, day);
+  const get = (id: MonsterId) => views.find((v) => v.id === id) ?? { id, strength: 0, active: false };
+  const wendigo = get('wendigo');
+  const banshee = get('banshee');
+  const jerseyDevil = get('jerseyDevil');
+  const bigfoot = get('bigfoot');
+  return (
+    <>
+      <WendigoRenderer strength={wendigo.strength} defeated={state.defeated.includes('wendigo')} />
+      <BansheeRenderer strength={banshee.strength} ripple={false} defeated={state.defeated.includes('banshee')} />
+      <JerseyDevilRenderer strength={jerseyDevil.strength} active={jerseyDevil.active} defeated={state.defeated.includes('jerseyDevil')} />
+      <BigfootRenderer strength={bigfoot.strength} defeated={state.defeated.includes('bigfoot')} />
+    </>
+  );
 }
 
 // ─── HomeScreen ───────────────────────────────────────────────────────────────
@@ -1271,6 +1296,8 @@ export function App() {
         threat={screen.name === 'study' ? dread : 0}
         onJumpscareEnd={() => setDread(INITIAL_DREAD)}
       />
+      {/* Fixed-position SVG overlays for the four supporting cryptids — no panel, no text. */}
+      <MonsterOverlays state={state} day={day} />
       {screen.name === 'home' && (
         <HomeScreen
           state={state}
