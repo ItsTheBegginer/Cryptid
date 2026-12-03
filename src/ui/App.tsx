@@ -244,9 +244,9 @@ function HomeScreen({
             gap: 'var(--space-2)',
             padding: 'var(--space-2) var(--space-3)',
             background: 'var(--color-bg-raised)',
-            borderRadius: '4px',
+            borderRadius: '6px',
             marginBottom: 'var(--space-3)',
-            fontSize: '14px',
+            fontSize: '13px',
             color: 'var(--color-bone)',
           }}
         >
@@ -350,7 +350,7 @@ function HomeScreen({
                     Delete
                   </button>
                   {pendingDeleteId === deck.id && (
-                    <div style={{ marginTop: 'var(--space-2)', padding: 'var(--space-3)', background: 'var(--color-bg-raised)', borderRadius: '4px', border: '1px solid var(--color-blood-red)' }}>
+                    <div style={{ marginTop: 'var(--space-2)', padding: 'var(--space-3)', background: 'var(--color-bg-raised)', borderRadius: '8px', border: '1px solid var(--color-blood-red)' }}>
                       <p style={{ marginBottom: 'var(--space-2)' }}>
                         Delete <strong>"{deck.name}"</strong> and its {deckCards.length} card(s)?
                         {' '}This cannot be undone. Use Edit → Export deck first if you want a backup.
@@ -821,7 +821,7 @@ function DeckEditorScreen({
             Delete this deck
           </button>
         ) : (
-          <div style={{ padding: 'var(--space-3)', background: 'var(--color-bg-raised)', borderRadius: '4px', border: '1px solid var(--color-blood-red)' }}>
+          <div style={{ padding: 'var(--space-3)', background: 'var(--color-bg-raised)', borderRadius: '8px', border: '1px solid var(--color-blood-red)' }}>
             <p style={{ marginBottom: 'var(--space-2)' }}>
               Delete <strong>"{deck.name}"</strong> and its {deckCards.length} card(s)?
               {' '}This cannot be undone. Use Export deck above first if you want a backup.

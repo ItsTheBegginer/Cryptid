@@ -41,7 +41,7 @@ export function AiGeneratePanel({ existingPrompts, onAdd }: Props) {
     else if (kind === 'ollama') update({ kind, baseUrl: DEFAULT_OLLAMA.baseUrl, model: DEFAULT_OLLAMA.model });
     else update({ kind, baseUrl: 'http://localhost:1234/v1', model: 'llama-3.2-3b-instruct' });
   };
-  const row = { display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center', marginTop: 'var(--space-2)' } as const;
+  const row = { display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'flex-end', marginTop: 'var(--space-2)' } as const;
 
   return (
     <div className="ai-panel">
